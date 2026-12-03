@@ -167,6 +167,8 @@ public class QueryGuardTests
     [InlineData("SELECT count(*) FROM customers WHERE email LIKE '%@mail.example'")]
     [InlineData("SELECT \"comment\" FROM (SELECT 1 AS \"comment\") q")]
     [InlineData("SELECT count(*) FROM repairs WHERE completed_on IS NOT NULL AND completed_on - booked_in > 3")]
+    [InlineData("WITH RECURSIVE days(d) AS (SELECT date '2026-11-26' UNION ALL SELECT d + 1 FROM days WHERE d < date '2026-12-02') SELECT d FROM days")]
+    [InlineData("WITH month(m) AS (SELECT 1) SELECT m FROM month")]
     public void Ordinary_questions_get_through(string sql) => AssertAllowed(sql);
 
     [Fact]

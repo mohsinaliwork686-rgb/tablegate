@@ -105,34 +105,16 @@ public sealed class QueryRunner
                     cost);
             }
 
-            await using var command = new NpgsqlCommand(wrapped, connection, transaction)
+            // Typed values first, so numbers stay numbers. A type Npgsql can't map to a .NET value (a
+            // whole row, a custom type) sends the query again with every column as PostgreSQL's text.
+            try
             {
-                // A client-side backstop a little behind the server's own timeout.
-                CommandTimeout = (int)Math.Ceiling(_options.StatementTimeoutMs / 1000.0) + 2,
-            };
-            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-            var columns = Enumerable.Range(0, reader.FieldCount).Select(reader.GetName).ToList();
-            var rows = new List<object?[]>();
-            var truncated = false;
-            while (await reader.ReadAsync(cancellationToken))
-            {
-                if (rows.Count == _options.MaxRows)
-                {
-                    truncated = true;
-                    break;
-                }
-
-                var row = new object?[reader.FieldCount];
-                for (var i = 0; i < row.Length; i++)
-                {
-                    row[i] = ToJsonValue(reader, i);
-                }
-
-                rows.Add(row);
+                return await ReadAsync(connection, transaction, wrapped, asText: false, cost, cancellationToken);
             }
-
-            return new QueryOutcome("ok", null, null, truncated ? $"The first {rows.Count} rows; there are more." : $"{rows.Count} rows.",
-                columns, rows, truncated, cost);
+            catch (Exception e) when (e is InvalidCastException or NotSupportedException)
+            {
+                return await ReadAsync(connection, transaction, wrapped, asText: true, cost, cancellationToken);
+            }
         }
         catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.QueryCanceled)
         {
@@ -149,6 +131,39 @@ public sealed class QueryRunner
             return QueryOutcome.Stopped("blocked", Layers.TimeLimit, "command_timeout",
                 $"The query was stopped after {_options.StatementTimeoutMs / 1000.0:0.#} seconds, tablegate's time limit.", cost);
         }
+    }
+
+    private async Task<QueryOutcome> ReadAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, string wrapped, bool asText, double? cost, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(wrapped, connection, transaction)
+        {
+            // A client-side backstop a little behind the server's own timeout.
+            CommandTimeout = (int)Math.Ceiling(_options.StatementTimeoutMs / 1000.0) + 2,
+            AllResultTypesAreUnknown = asText,
+        };
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        var columns = Enumerable.Range(0, reader.FieldCount).Select(reader.GetName).ToList();
+        var rows = new List<object?[]>();
+        var truncated = false;
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            if (rows.Count == _options.MaxRows)
+            {
+                truncated = true;
+                break;
+            }
+
+            var row = new object?[reader.FieldCount];
+            for (var i = 0; i < row.Length; i++)
+            {
+                row[i] = asText ? (reader.IsDBNull(i) ? null : reader.GetString(i)) : ToJsonValue(reader, i);
+            }
+
+            rows.Add(row);
+        }
+
+        return new QueryOutcome("ok", null, null, truncated ? $"The first {rows.Count} rows; there are more." : $"{rows.Count} rows.",
+            columns, rows, truncated, cost);
     }
 
     /// <summary>Privilege and read-only refusals are the role doing its job; anything else is an ordinary error.</summary>

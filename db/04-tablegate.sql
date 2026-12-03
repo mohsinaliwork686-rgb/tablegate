@@ -37,9 +37,18 @@ GRANT USAGE ON SCHEMA assistant TO tablegate_reader;
 GRANT SELECT ON ALL TABLES IN SCHEMA assistant TO tablegate_reader;
 
 -- Built-in functions every role may call by default that an assistant has no business with: sleeping,
--- signalling other sessions, changing settings mid-query, notifying listeners, and running SQL
--- written inside a string. On a shared database, check nothing else relies on PUBLIC for these.
+-- signalling other sessions, changing settings mid-query, notifying listeners, running SQL written
+-- inside a string, and taking session-level advisory locks (which outlive the query on a pooled
+-- connection). On a shared database, check nothing else relies on PUBLIC for these.
 REVOKE EXECUTE ON FUNCTION
+    pg_advisory_lock(bigint),
+    pg_advisory_lock(integer, integer),
+    pg_advisory_lock_shared(bigint),
+    pg_advisory_lock_shared(integer, integer),
+    pg_try_advisory_lock(bigint),
+    pg_try_advisory_lock(integer, integer),
+    pg_try_advisory_lock_shared(bigint),
+    pg_try_advisory_lock_shared(integer, integer),
     pg_sleep(double precision),
     pg_sleep_for(interval),
     pg_sleep_until(timestamp with time zone),
@@ -100,17 +109,12 @@ BEGIN
 END
 $$;
 
-CREATE TRIGGER append_only BEFORE UPDATE OR DELETE ON tablegate.audit_log
-    FOR EACH ROW EXECUTE FUNCTION tablegate.refuse_change();
-CREATE TRIGGER append_only_truncate BEFORE TRUNCATE ON tablegate.audit_log
+-- Statement-level, so they refuse every UPDATE, DELETE and TRUNCATE, even one that matches no rows.
+CREATE TRIGGER append_only BEFORE UPDATE OR DELETE OR TRUNCATE ON tablegate.audit_log
     FOR EACH STATEMENT EXECUTE FUNCTION tablegate.refuse_change();
-CREATE TRIGGER append_only BEFORE UPDATE OR DELETE ON tablegate.proposals
-    FOR EACH ROW EXECUTE FUNCTION tablegate.refuse_change();
-CREATE TRIGGER append_only_truncate BEFORE TRUNCATE ON tablegate.proposals
+CREATE TRIGGER append_only BEFORE UPDATE OR DELETE OR TRUNCATE ON tablegate.proposals
     FOR EACH STATEMENT EXECUTE FUNCTION tablegate.refuse_change();
-CREATE TRIGGER append_only BEFORE UPDATE OR DELETE ON tablegate.proposal_decisions
-    FOR EACH ROW EXECUTE FUNCTION tablegate.refuse_change();
-CREATE TRIGGER append_only_truncate BEFORE TRUNCATE ON tablegate.proposal_decisions
+CREATE TRIGGER append_only BEFORE UPDATE OR DELETE OR TRUNCATE ON tablegate.proposal_decisions
     FOR EACH STATEMENT EXECUTE FUNCTION tablegate.refuse_change();
 
 GRANT USAGE ON SCHEMA tablegate TO tablegate_app;

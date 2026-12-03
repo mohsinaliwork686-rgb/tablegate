@@ -288,27 +288,27 @@ public sealed class QueryGuard(Allowlist allowlist, int maxLength = 8000)
         for (var i = 0; i < tokens.Count; i++)
         {
             var token = tokens[i];
+            var previous = i > 0 ? tokens[i - 1] : default;
+            var next = i + 1 < tokens.Count ? tokens[i + 1] : default;
+            var afterNext = i + 2 < tokens.Count ? tokens[i + 2] : default;
+
+            // WITH x(a, b) AS (...). The name may be a word the check otherwise treats as a keyword, such as days.
+            if (token.Kind is TokenKind.Word or TokenKind.QuotedIdentifier && next.IsPunctuation("(") && IsCteWithColumns(tokens, i))
+            {
+                defined.Add(token.Text);
+                AddColumnList(tokens, i + 1, defined);
+                continue;
+            }
+
             if (!IsName(token))
             {
                 continue;
             }
 
-            var previous = i > 0 ? tokens[i - 1] : default;
-            var next = i + 1 < tokens.Count ? tokens[i + 1] : default;
-            var afterNext = i + 2 < tokens.Count ? tokens[i + 2] : default;
-
             // WITH x AS (...), WINDOW w AS (...)
             if (next.IsWord("as") && (afterNext.IsPunctuation("(") || afterNext.IsWord("materialized") || afterNext.IsWord("not")))
             {
                 defined.Add(token.Text);
-                continue;
-            }
-
-            // WITH x(a, b) AS (...)
-            if (next.IsPunctuation("(") && IsCteWithColumns(tokens, i))
-            {
-                defined.Add(token.Text);
-                AddColumnList(tokens, i + 1, defined);
                 continue;
             }
 

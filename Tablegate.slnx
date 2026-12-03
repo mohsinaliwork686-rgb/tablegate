@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Tablegate.Core/Tablegate.Core.csproj" />
+    <Project Path="src/Tablegate.Server/Tablegate.Server.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Tablegate.Core.Tests/Tablegate.Core.Tests.csproj" />
+    <Project Path="tests/Tablegate.Server.Tests/Tablegate.Server.Tests.csproj" />
+  </Folder>
+  <Folder Name="/eval/">
+    <Project Path="eval/Tablegate.Eval/Tablegate.Eval.csproj" />
+  </Folder>
+</Solution>

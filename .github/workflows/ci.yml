@@ -1,0 +1,29 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: format, build and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet restore Tablegate.slnx
+      - name: check formatting
+        run: dotnet format Tablegate.slnx --verify-no-changes --no-restore
+      - run: dotnet build Tablegate.slnx --configuration Release --no-restore
+      # The server tests start PostgreSQL in Docker with Testcontainers, which the Ubuntu runner has.
+      - name: test, with PostgreSQL in Docker
+        run: dotnet test --solution Tablegate.slnx --configuration Release --no-build
+      - name: build the compose image
+        run: docker compose build

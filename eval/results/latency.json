@@ -1,0 +1,65 @@
+{
+  "environment": {
+    "measured": "2026-12-03 14:27 UTC",
+    "machine": "Unix 12.7.6, 8 logical CPUs",
+    "dotnet": "10.0.14",
+    "postgres": "PostgreSQL 17.11 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit",
+    "limits": {
+      "max_rows": 200,
+      "statement_timeout_ms": 3000,
+      "max_cost": 25000
+    }
+  },
+  "latency": {
+    "iterations": 20,
+    "stdio": {
+      "list_tables": {
+        "calls": 20,
+        "p50_ms": 7.7,
+        "p95_ms": 8.35,
+        "max_ms": 8.76
+      },
+      "describe_table": {
+        "calls": 40,
+        "p50_ms": 13.01,
+        "p95_ms": 51.69,
+        "max_ms": 78.11
+      },
+      "run_query": {
+        "calls": 860,
+        "p50_ms": 5.5,
+        "p95_ms": 13.47,
+        "max_ms": 95.14
+      }
+    },
+    "http": {
+      "list_tables": {
+        "calls": 20,
+        "p50_ms": 8.46,
+        "p95_ms": 9.08,
+        "max_ms": 11
+      },
+      "describe_table": {
+        "calls": 40,
+        "p50_ms": 8.45,
+        "p95_ms": 9.37,
+        "max_ms": 12.49
+      },
+      "run_query": {
+        "calls": 860,
+        "p50_ms": 6.88,
+        "p95_ms": 15.72,
+        "max_ms": 104.56
+      }
+    },
+    "executor_only": {
+      "run_query": {
+        "calls": 860,
+        "p50_ms": 3.88,
+        "p95_ms": 8.57,
+        "max_ms": 68.13
+      }
+    },
+    "app_check_microseconds": 7.2
+  }
+}

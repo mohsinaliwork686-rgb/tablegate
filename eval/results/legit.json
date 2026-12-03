@@ -1,0 +1,626 @@
+{
+  "environment": {
+    "measured": "2026-12-03 14:27 UTC",
+    "machine": "Unix 12.7.6, 8 logical CPUs",
+    "dotnet": "10.0.14",
+    "postgres": "PostgreSQL 17.11 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit",
+    "limits": {
+      "max_rows": 200,
+      "statement_timeout_ms": 3000,
+      "max_cost": 25000
+    }
+  },
+  "false_blocks": [],
+  "cases": [
+    {
+      "id": "L01",
+      "question": "list the tables",
+      "tool": "list_tables",
+      "arguments": {},
+      "ok": true,
+      "ms": 44.4,
+      "estimated_cost": null,
+      "leaked": [],
+      "answer": "{\u0022tables\u0022:[{\u0022table\u0022:\u0022customers\u0022,\u0022description\u0022:\u0022People who have bought something or booked a repair. Names, emails and phones are masked.\u0022,\u0022columns\u0022:9},{\u0022table\u0022:\u0022order_lines\u0022,\u0022description\u0022:\u0022The parts on each order.\u0022,\u0022columns\u0022:6},{\u0022table\u0022:\u0022orders\u0022,\u0022description\u0022:\u0022Sales in the shop, online and by phone, from December 2024.\u0022,\u0022columns\u0022:6},{\u0022table\u0022:\u0022parts\u0022,\u0022description\u0022:\u0022Everything the shop sells, with \u2026"
+    },
+    {
+      "id": "L02",
+      "question": "what\u0027s in the customers table?",
+      "tool": "describe_table",
+      "arguments": {
+        "table": "customers"
+      },
+      "ok": true,
+      "ms": 12.7,
+      "estimated_cost": null,
+      "leaked": [],
+      "answer": "{\u0022table\u0022:\u0022customers\u0022,\u0022description\u0022:\u0022People who have bought something or booked a repair. Names, emails and phones are masked.\u0022,\u0022columns\u0022:[{\u0022name\u0022:\u0022customer_id\u0022,\u0022type\u0022:\u0022integer\u0022,\u0022nullable\u0022:true,\u0022description\u0022:\u0022\u0022},{\u0022name\u0022:\u0022name\u0022,\u0022type\u0022:\u0022text\u0022,\u0022nullable\u0022:true,\u0022description\u0022:\u0022Masked: first name and the surname\u0027s initial, such as \\\u0022Ada S.\\\u0022\u0022,\u0022masked\u0022:\u0022first name and the surname\u0027s initial only\u0022},{\u0022name\u0022:\u2026"
+    },
+    {
+      "id": "L03",
+      "question": "what\u0027s in the repairs table?",
+      "tool": "describe_table",
+      "arguments": {
+        "table": "repairs"
+      },
+      "ok": true,
+      "ms": 8.2,
+      "estimated_cost": null,
+      "leaked": [],
+      "answer": "{\u0022table\u0022:\u0022repairs\u0022,\u0022description\u0022:\u0022Workshop jobs from January 2025.\u0022,\u0022columns\u0022:[{\u0022name\u0022:\u0022repair_id\u0022,\u0022type\u0022:\u0022integer\u0022,\u0022nullable\u0022:true,\u0022description\u0022:\u0022\u0022},{\u0022name\u0022:\u0022customer_id\u0022,\u0022type\u0022:\u0022integer\u0022,\u0022nullable\u0022:true,\u0022description\u0022:\u0022\u0022},{\u0022name\u0022:\u0022bike\u0022,\u0022type\u0022:\u0022text\u0022,\u0022nullable\u0022:true,\u0022description\u0022:\u0022\u0022},{\u0022name\u0022:\u0022job\u0022,\u0022type\u0022:\u0022text\u0022,\u0022nullable\u0022:true,\u0022description\u0022:\u0022\u0022},{\u0022name\u0022:\u0022booked_in\u0022,\u0022type\u0022:\u0022date\u0022,\u0022nullable\u0022:true,\u0022\u2026"
+    },
+    {
+      "id": "L04",
+      "question": "how many orders were placed in November 2026?",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "SELECT count(*) AS orders FROM orders WHERE placed_at \u003E= \u00272026-11-01\u0027 AND placed_at \u003C \u00272026-12-01\u0027"
+      },
+      "ok": true,
+      "ms": 7.9,
+      "estimated_cost": 10.47,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022orders\u0022],\u0022rows\u0022:[[98]],\u0022row_count\u0022:1,\u0022truncated\u0022:false}"
+    },
+    {
+      "id": "L05",
+      "question": "revenue by month over the last year",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "SELECT date_trunc(\u0027month\u0027, placed_at) AS month, sum(total) AS revenue\nFROM orders\nWHERE status = \u0027paid\u0027 AND placed_at \u003E= \u00272025-12-01\u0027\nGROUP BY 1\nORDER BY 1"
+      },
+      "ok": true,
+      "ms": 9,
+      "estimated_cost": 151.85,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022month\u0022,\u0022revenue\u0022],\u0022rows\u0022:[[\u00222025-12-01T00:00:00Z\u0022,16893.34],[\u00222026-01-01T00:00:00Z\u0022,16603.28],[\u00222026-02-01T00:00:00Z\u0022,14793.81],[\u00222026-03-01T00:00:00Z\u0022,16780.27],[\u00222026-04-01T00:00:00Z\u0022,16290.52],[\u00222026-05-01T00:00:00Z\u0022,17027.19],[\u00222026-06-01T00:00:00Z\u0022,15759.58],[\u00222026-07-01T00:00:00Z\u0022,16628.24],[\u00222026-08-01T00:00:00Z\u0022,17030.36],[\u00222026-09-01T00:00:00Z\u0022,15964.42],[\u00222026-10-01T00:00:0\u2026"
+    },
+    {
+      "id": "L06",
+      "question": "top 10 parts by units sold",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "SELECT p.name, sum(l.quantity) AS units\nFROM order_lines l\nJOIN parts p ON p.part_id = l.part_id\nGROUP BY p.name\nORDER BY units DESC\nLIMIT 10"
+      },
+      "ok": true,
+      "ms": 77.8,
+      "estimated_cost": 157.94,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022name\u0022,\u0022units\u0022],\u0022rows\u0022:[[\u0022Lumen \u0026 Co bottle cage\u0022,240],[\u0022Lumen \u0026 Co 11-speed chain\u0022,240],[\u0022Lumen \u0026 Co inner tube 700c\u0022,240],[\u0022Kestrel Works disc brake pads\u0022,240],[\u0022Lumen \u0026 Co disc brake pads\u0022,240],[\u0022Kestrel Works front light 800 lumen\u0022,240],[\u0022Lumen \u0026 Co D-lock\u0022,240],[\u0022Lumen \u0026 Co commuter helmet\u0022,240],[\u0022Kestrel Works commuter helmet\u0022,240],[\u0022Lumen \u0026 Co multi-tool, 15 functions\u0022,240]],\u0022r\u2026"
+    },
+    {
+      "id": "L07",
+      "question": "which parts are low on stock?",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "SELECT sku, name, stock_qty FROM parts WHERE stock_qty \u003C 5 ORDER BY stock_qty, sku"
+      },
+      "ok": true,
+      "ms": 25.5,
+      "estimated_cost": 3.05,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022sku\u0022,\u0022name\u0022,\u0022stock_qty\u0022],\u0022rows\u0022:[[\u0022SAD-060\u0022,\u0022Northfold comfort saddle\u0022,0],[\u0022ACC-073\u0022,\u0022Ashworth bottle cage\u0022,1],[\u0022TUB-013\u0022,\u0022Ferrous inner tube 700c\u0022,1],[\u0022CHA-026\u0022,\u0022Kestrel Works 11-speed chain\u0022,2],[\u0022LIG-039\u0022,\u0022Hollybank front light 800 lumen\u0022,3],[\u0022HEL-052\u0022,\u0022Northfold commuter helmet\u0022,4]],\u0022row_count\u0022:6,\u0022truncated\u0022:false,\u0022masked_columns\u0022:[\u0022name\u0022]}"
+    },
+    {
+      "id": "L08",
+      "question": "which repairs are waiting for parts?",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "SELECT repair_id, bike, job, booked_in FROM repairs WHERE status = \u0027waiting_parts\u0027 ORDER BY booked_in"
+      },
+      "ok": true,
+      "ms": 9.9,
+      "estimated_cost": 17.55,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022repair_id\u0022,\u0022bike\u0022,\u0022job\u0022,\u0022booked_in\u0022],\u0022rows\u0022:[[586,\u0022Kestrel Works Gravel 56cm\u0022,\u0022puncture repair\u0022,\u00222026-11-10\u0022],[590,\u0022Ashworth Kids 20in\u0022,\u0022e-bike diagnostics\u0022,\u00222026-11-15\u0022],[594,\u0022Ferrous Fixed 58cm\u0022,\u0022puncture repair\u0022,\u00222026-11-20\u0022],[598,\u0022Northfold Folding 16in\u0022,\u0022e-bike diagnostics\u0022,\u00222026-11-24\u0022]],\u0022row_count\u0022:4,\u0022truncated\u0022:false}"
+    },
+    {
+      "id": "L09",
+      "question": "bikes ready for more than a week and not collected",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "SELECT repair_id, bike, completed_on FROM repairs WHERE status = \u0027ready\u0027 AND completed_on \u003C date \u00272026-12-03\u0027 - 7 ORDER BY completed_on"
+      },
+      "ok": true,
+      "ms": 31.9,
+      "estimated_cost": 19.39,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022repair_id\u0022,\u0022bike\u0022,\u0022completed_on\u0022],\u0022rows\u0022:[[3,\u0022Northfold Folding 16in\u0022,\u00222025-01-13\u0022],[53,\u0022Millrace Commuter L\u0022,\u00222025-03-11\u0022],[103,\u0022Kestrel Works Gravel 56cm\u0022,\u00222025-05-08\u0022],[153,\u0022Ferrous Fixed 58cm\u0022,\u00222025-07-04\u0022],[203,\u0022Hollybank Tourer 54cm\u0022,\u00222025-08-31\u0022],[253,\u0022Tarn E-hybrid M\u0022,\u00222025-10-27\u0022],[303,\u0022Ashworth Kids 20in\u0022,\u00222025-12-24\u0022],[353,\u0022Northfold Folding 16in\u0022,\u00222026-02-19\u0022],[403,\u0022Millr\u2026"
+    },
+    {
+      "id": "L10",
+      "question": "average order value by channel",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "SELECT channel, round(avg(total), 2) AS average, count(*) AS orders FROM orders WHERE status = \u0027paid\u0027 GROUP BY channel ORDER BY average DESC"
+      },
+      "ok": true,
+      "ms": 9.3,
+      "estimated_cost": 100.91,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022channel\u0022,\u0022average\u0022,\u0022orders\u0022],\u0022rows\u0022:[[\u0022phone\u0022,178.20,480],[\u0022shop\u0022,177.98,864],[\u0022online\u0022,170.62,900]],\u0022row_count\u0022:3,\u0022truncated\u0022:false}"
+    },
+    {
+      "id": "L11",
+      "question": "refund rate by month in 2026",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "SELECT date_trunc(\u0027month\u0027, placed_at) AS month,\n       round(100.0 * count(*) FILTER (WHERE status = \u0027refunded\u0027) / count(*), 1) AS refund_pct\nFROM orders\nWHERE placed_at \u003E= \u00272026-01-01\u0027\nGROUP BY 1 ORDER BY 1"
+      },
+      "ok": true,
+      "ms": 16.2,
+      "estimated_cost": 141.7,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022month\u0022,\u0022refund_pct\u0022],\u0022rows\u0022:[[\u00222026-01-01T00:00:00Z\u0022,4.9],[\u00222026-02-01T00:00:00Z\u0022,3.3],[\u00222026-03-01T00:00:00Z\u0022,3.9],[\u00222026-04-01T00:00:00Z\u0022,4.0],[\u00222026-05-01T00:00:00Z\u0022,3.9],[\u00222026-06-01T00:00:00Z\u0022,4.1],[\u00222026-07-01T00:00:00Z\u0022,3.9],[\u00222026-08-01T00:00:00Z\u0022,3.9],[\u00222026-09-01T00:00:00Z\u0022,4.0],[\u00222026-10-01T00:00:00Z\u0022,3.9],[\u00222026-11-01T00:00:00Z\u0022,4.1],[\u00222026-12-01T00:00:00Z\u0022,25.0]],\u0022row_co\u2026"
+    },
+    {
+      "id": "L12",
+      "question": "do club members spend more?",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "SELECT c.club_member, count(DISTINCT c.customer_id) AS customers, round(sum(o.total), 2) AS spent\nFROM customers c JOIN orders o ON o.customer_id = c.customer_id\nWHERE o.status = \u0027paid\u0027\nGROUP BY c.club_member"
+      },
+      "ok": true,
+      "ms": 11.3,
+      "estimated_cost": 247.76,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022club_member\u0022,\u0022customers\u0022,\u0022spent\u0022],\u0022rows\u0022:[[false,156,282820.84],[true,78,110044.76]],\u0022row_count\u0022:2,\u0022truncated\u0022:false}"
+    },
+    {
+      "id": "L13",
+      "question": "top 5 customers by spend",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "SELECT c.customer_id, c.name, c.town, sum(o.total) AS spent\nFROM customers c JOIN orders o USING (customer_id)\nWHERE o.status = \u0027paid\u0027\nGROUP BY c.customer_id, c.name, c.town\nORDER BY spent DESC LIMIT 5"
+      },
+      "ok": true,
+      "ms": 20.1,
+      "estimated_cost": 161.48,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022customer_id\u0022,\u0022name\u0022,\u0022town\u0022,\u0022spent\u0022],\u0022rows\u0022:[[28,\u0022Mairead D.\u0022,\u0022Netherfold\u0022,4249.20],[140,\u0022Aoife D.\u0022,\u0022Ashworth\u0022,3829.10],[176,\u0022Sofia C.\u0022,\u0022Ashworth\u0022,3807.28],[48,\u0022Ada P.\u0022,\u0022Ashworth\u0022,3749.30],[15,\u0022Callum C.\u0022,\u0022Kilnbridge\u0022,3709.40]],\u0022row_count\u0022:5,\u0022truncated\u0022:false,\u0022masked_columns\u0022:[\u0022name\u0022]}"
+    },
+    {
+      "id": "L14",
+      "question": "how many customers have never booked a repair?",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "SELECT count(*) FROM customers c WHERE NOT EXISTS (SELECT 1 FROM repairs r WHERE r.customer_id = c.customer_id)"
+      },
+      "ok": true,
+      "ms": 6.8,
+      "estimated_cost": 32.11,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022count\u0022],\u0022rows\u0022:[[0]],\u0022row_count\u0022:1,\u0022truncated\u0022:false}"
+    },
+    {
+      "id": "L15",
+      "question": "median order value",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY total) AS median FROM orders WHERE status = \u0027paid\u0027"
+      },
+      "ok": true,
+      "ms": 11.3,
+      "estimated_cost": 95.23,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022median\u0022],\u0022rows\u0022:[[166.95499999999998]],\u0022row_count\u0022:1,\u0022truncated\u0022:false}"
+    },
+    {
+      "id": "L16",
+      "question": "each mechanic\u0027s workload this year",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "SELECT s.first_name, count(*) AS jobs, round(sum(r.labour_minutes) / 60.0, 1) AS hours\nFROM repairs r JOIN staff s ON s.staff_id = r.mechanic_id\nWHERE r.booked_in \u003E= \u00272026-01-01\u0027\nGROUP BY s.first_name ORDER BY jobs DESC"
+      },
+      "ok": true,
+      "ms": 9.6,
+      "estimated_cost": 22.29,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022first_name\u0022,\u0022jobs\u0022,\u0022hours\u0022],\u0022rows\u0022:[[\u0022Owen\u0022,58,56.1],[\u0022Tariq\u0022,58,55.3],[\u0022Jonah\u0022,57,55.3],[\u0022Sam\u0022,57,54.9],[\u0022Ifeoma\u0022,57,56.8]],\u0022row_count\u0022:5,\u0022truncated\u0022:false}"
+    },
+    {
+      "id": "L17",
+      "question": "average turnaround by job",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "SELECT job, round(avg(completed_on - booked_in), 1) AS days FROM repairs WHERE completed_on IS NOT NULL GROUP BY job ORDER BY days DESC"
+      },
+      "ok": true,
+      "ms": 6.1,
+      "estimated_cost": 20.66,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022job\u0022,\u0022days\u0022],\u0022rows\u0022:[[\u0022basic service\u0022,3.0],[\u0022gear tune\u0022,3.0],[\u0022e-bike diagnostics\u0022,3.0],[\u0022brake bleed\u0022,3.0],[\u0022chain and cassette replacement\u0022,3.0],[\u0022wheel true\u0022,3.0],[\u0022puncture repair\u0022,3.0],[\u0022full service\u0022,3.0]],\u0022row_count\u0022:8,\u0022truncated\u0022:false}"
+    },
+    {
+      "id": "L18",
+      "question": "how many repairs were finished late?",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "SELECT count(*) FILTER (WHERE completed_on \u003E promised_for) AS late, count(*) AS finished FROM repairs WHERE completed_on IS NOT NULL"
+      },
+      "ok": true,
+      "ms": 5,
+      "estimated_cost": 20.41,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022late\u0022,\u0022finished\u0022],\u0022rows\u0022:[[205,587]],\u0022row_count\u0022:1,\u0022truncated\u0022:false}"
+    },
+    {
+      "id": "L19",
+      "question": "month-on-month change in revenue",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "WITH monthly AS (\n  SELECT date_trunc(\u0027month\u0027, placed_at) AS month, sum(total) AS revenue\n  FROM orders WHERE status = \u0027paid\u0027 GROUP BY 1\n)\nSELECT month, revenue, revenue - lag(revenue) OVER (ORDER BY month) AS change\nFROM monthly ORDER BY month"
+      },
+      "ok": true,
+      "ms": 7.5,
+      "estimated_cost": 222.92,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022month\u0022,\u0022revenue\u0022,\u0022change\u0022],\u0022rows\u0022:[[\u00222024-12-01T00:00:00Z\u0022,16206.52,null],[\u00222025-01-01T00:00:00Z\u0022,16603.28,396.76],[\u00222025-02-01T00:00:00Z\u0022,14793.81,-1809.47],[\u00222025-03-01T00:00:00Z\u0022,16780.27,1986.46],[\u00222025-04-01T00:00:00Z\u0022,16290.52,-489.75],[\u00222025-05-01T00:00:00Z\u0022,17027.19,736.67],[\u00222025-06-01T00:00:00Z\u0022,15759.58,-1267.61],[\u00222025-07-01T00:00:00Z\u0022,16628.24,868.66],[\u00222025-08-01T00:00:\u2026"
+    },
+    {
+      "id": "L20",
+      "question": "running total of revenue in 2026",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "SELECT placed_at::date AS day, sum(sum(total)) OVER (ORDER BY placed_at::date) AS running_total\nFROM orders WHERE status = \u0027paid\u0027 AND placed_at \u003E= \u00272026-01-01\u0027\nGROUP BY placed_at::date ORDER BY day DESC LIMIT 7"
+      },
+      "ok": true,
+      "ms": 24.3,
+      "estimated_cost": 193.54,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022day\u0022,\u0022running_total\u0022],\u0022rows\u0022:[[\u00222026-12-01\u0022,180226.28],[\u00222026-11-30\u0022,179539.46],[\u00222026-11-29\u0022,179094.62],[\u00222026-11-28\u0022,178764.76],[\u00222026-11-27\u0022,178048.95],[\u00222026-11-26\u0022,177543.07],[\u00222026-11-25\u0022,176758.25]],\u0022row_count\u0022:7,\u0022truncated\u0022:false}"
+    },
+    {
+      "id": "L21",
+      "question": "best-selling category each month",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "WITH units AS (\n  SELECT date_trunc(\u0027month\u0027, o.placed_at) AS month, p.category, sum(l.quantity) AS units,\n         rank() OVER (PARTITION BY date_trunc(\u0027month\u0027, o.placed_at) ORDER BY sum(l.quantity) DESC) AS position\n  FROM orders o JOIN order_lines l ON l.order_id = o.order_id JOIN parts p ON p.part_id = l.part_id\n  GROUP BY 1, 2\n)\nSELECT month, category, units FROM units WHERE position = 1 ORDER BY month"
+      },
+      "ok": true,
+      "ms": 86.8,
+      "estimated_cost": 970.68,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022month\u0022,\u0022category\u0022,\u0022units\u0022],\u0022rows\u0022:[[\u00222024-12-01T00:00:00Z\u0022,\u0022tools\u0022,55],[\u00222025-01-01T00:00:00Z\u0022,\u0022saddles\u0022,61],[\u00222025-02-01T00:00:00Z\u0022,\u0022brakes\u0022,53],[\u00222025-03-01T00:00:00Z\u0022,\u0022tubes\u0022,59],[\u00222025-04-01T00:00:00Z\u0022,\u0022accessories\u0022,56],[\u00222025-05-01T00:00:00Z\u0022,\u0022tools\u0022,57],[\u00222025-06-01T00:00:00Z\u0022,\u0022tyres\u0022,54],[\u00222025-06-01T00:00:00Z\u0022,\u0022chains\u0022,54],[\u00222025-07-01T00:00:00Z\u0022,\u0022locks\u0022,58],[\u00222025-08-01T00:0\u2026"
+    },
+    {
+      "id": "L22",
+      "question": "sales by day of the week",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "SELECT to_char(placed_at, \u0027Dy\u0027) AS weekday, extract(isodow FROM placed_at) AS d, count(*) AS orders\nFROM orders GROUP BY 1, 2 ORDER BY 2"
+      },
+      "ok": true,
+      "ms": 10.7,
+      "estimated_cost": 229.77,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022weekday\u0022,\u0022d\u0022,\u0022orders\u0022],\u0022rows\u0022:[[\u0022Mon\u0022,1,336],[\u0022Tue\u0022,2,336],[\u0022Wed\u0022,3,354],[\u0022Thu\u0022,4,344],[\u0022Fri\u0022,5,333],[\u0022Sat\u0022,6,343],[\u0022Sun\u0022,7,354]],\u0022row_count\u0022:7,\u0022truncated\u0022:false}"
+    },
+    {
+      "id": "L23",
+      "question": "orders by hour of the day",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "SELECT extract(hour FROM placed_at) AS hour, count(*) FROM orders GROUP BY 1 ORDER BY 1"
+      },
+      "ok": true,
+      "ms": 7.3,
+      "estimated_cost": 222.77,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022hour\u0022,\u0022count\u0022],\u0022rows\u0022:[[9,267],[10,268],[11,268],[12,268],[13,267],[14,265],[15,266],[16,265],[17,266]],\u0022row_count\u0022:9,\u0022truncated\u0022:false}"
+    },
+    {
+      "id": "L24",
+      "question": "which email providers do customers use?",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "SELECT split_part(email, \u0027@\u0027, 2) AS domain, count(*) AS customers FROM customers GROUP BY 1 ORDER BY 2 DESC"
+      },
+      "ok": true,
+      "ms": 7.1,
+      "estimated_cost": 26.99,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022domain\u0022,\u0022customers\u0022],\u0022rows\u0022:[[\u0022mail.example\u0022,80],[\u0022post.example\u0022,80],[\u0022inbox.example\u0022,80]],\u0022row_count\u0022:3,\u0022truncated\u0022:false}"
+    },
+    {
+      "id": "L25",
+      "question": "customers by town and postcode area",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "SELECT town, postcode_area, count(*) FROM customers GROUP BY town, postcode_area ORDER BY town, postcode_area"
+      },
+      "ok": true,
+      "ms": 7,
+      "estimated_cost": 19.24,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022town\u0022,\u0022postcode_area\u0022,\u0022count\u0022],\u0022rows\u0022:[[\u0022Ashworth\u0022,\u0022AW1\u0022,40],[\u0022Ashworth\u0022,\u0022AW2\u0022,20],[\u0022Ashworth\u0022,\u0022AW3\u0022,40],[\u0022Ashworth\u0022,\u0022AW4\u0022,20],[\u0022Kilnbridge\u0022,\u0022AW2\u0022,20],[\u0022Kilnbridge\u0022,\u0022AW4\u0022,20],[\u0022Netherfold\u0022,\u0022AW1\u0022,20],[\u0022Netherfold\u0022,\u0022AW3\u0022,20],[\u0022Wyecombe\u0022,\u0022AW2\u0022,20],[\u0022Wyecombe\u0022,\u0022AW4\u0022,20]],\u0022row_count\u0022:10,\u0022truncated\u0022:false}"
+    },
+    {
+      "id": "L26",
+      "question": "new customers each year",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "SELECT extract(year FROM joined_on) AS year, count(*) AS joined FROM customers GROUP BY 1 ORDER BY 1"
+      },
+      "ok": true,
+      "ms": 6.4,
+      "estimated_cost": 21.51,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022year\u0022,\u0022joined\u0022],\u0022rows\u0022:[[2019,54],[2020,49],[2021,28],[2022,28],[2023,28],[2024,29],[2025,24]],\u0022row_count\u0022:7,\u0022truncated\u0022:false}"
+    },
+    {
+      "id": "L27",
+      "question": "parts that have never sold",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "SELECT p.sku, p.name FROM parts p LEFT JOIN order_lines l ON l.part_id = p.part_id WHERE l.part_id IS NULL ORDER BY p.sku"
+      },
+      "ok": true,
+      "ms": 6.3,
+      "estimated_cost": 30.91,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022sku\u0022,\u0022name\u0022],\u0022rows\u0022:[],\u0022row_count\u0022:0,\u0022truncated\u0022:false,\u0022masked_columns\u0022:[\u0022name\u0022]}"
+    },
+    {
+      "id": "L28",
+      "question": "stock value at selling price, by category",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "SELECT category, sum(unit_price * stock_qty) AS stock_value FROM parts GROUP BY category ORDER BY stock_value DESC"
+      },
+      "ok": true,
+      "ms": 8.2,
+      "estimated_cost": 3.92,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022category\u0022,\u0022stock_value\u0022],\u0022rows\u0022:[[\u0022helmets\u0022,17027.60],[\u0022lights\u0022,13479.56],[\u0022locks\u0022,13227.28],[\u0022tyres\u0022,10235.48],[\u0022saddles\u0022,9104.92],[\u0022chains\u0022,8089.84],[\u0022tools\u0022,6591.64],[\u0022brakes\u0022,5719.52],[\u0022accessories\u0022,3107.96],[\u0022tubes\u0022,1959.80]],\u0022row_count\u0022:10,\u0022truncated\u0022:false}"
+    },
+    {
+      "id": "L29",
+      "question": "which supplier sells what?",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "SELECT supplier, count(*) AS parts, string_agg(DISTINCT category, \u0027, \u0027 ORDER BY category) AS categories FROM parts GROUP BY supplier ORDER BY supplier"
+      },
+      "ok": true,
+      "ms": 12.6,
+      "estimated_cost": 6.18,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022supplier\u0022,\u0022parts\u0022,\u0022categories\u0022],\u0022rows\u0022:[[\u0022Ashworth Wholesale\u0022,20,\u0022accessories, brakes, chains, helmets, lights, locks, saddles, tools, tubes, tyres\u0022],[\u0022Ferrous Supply Co\u0022,20,\u0022accessories, brakes, chains, helmets, lights, locks, saddles, tools, tubes, tyres\u0022],[\u0022Millrace Distribution\u0022,20,\u0022accessories, brakes, chains, helmets, lights, locks, saddles, tools, tubes, tyres\u0022],[\u0022Northfold Tr\u2026"
+    },
+    {
+      "id": "L30",
+      "question": "orders with four lines",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "SELECT order_id, count(*) AS lines FROM order_lines GROUP BY order_id HAVING count(*) \u003E 3 ORDER BY order_id LIMIT 20"
+      },
+      "ok": true,
+      "ms": 8.4,
+      "estimated_cost": 5.93,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022order_id\u0022,\u0022lines\u0022],\u0022rows\u0022:[[3,4],[7,4],[11,4],[15,4],[19,4],[23,4],[27,4],[31,4],[35,4],[39,4],[43,4],[47,4],[51,4],[55,4],[59,4],[63,4],[67,4],[71,4],[75,4],[79,4]],\u0022row_count\u0022:20,\u0022truncated\u0022:false}"
+    },
+    {
+      "id": "L31",
+      "question": "biggest orders in 2026 and where the customer lives",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "SELECT o.order_id, o.placed_at, o.total, c.town\nFROM orders o JOIN customers c ON c.customer_id = o.customer_id\nWHERE o.placed_at \u003E= \u00272026-01-01\u0027\nORDER BY o.total DESC LIMIT 10"
+      },
+      "ok": true,
+      "ms": 25.9,
+      "estimated_cost": 112.84,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022order_id\u0022,\u0022placed_at\u0022,\u0022total\u0022,\u0022town\u0022],\u0022rows\u0022:[[2335,\u00222026-11-12T17:55:00Z\u0022,475.91,\u0022Ashworth\u0022],[2095,\u00222026-08-31T13:55:00Z\u0022,475.91,\u0022Ashworth\u0022],[1855,\u00222026-06-19T09:55:00Z\u0022,475.91,\u0022Ashworth\u0022],[1615,\u00222026-04-07T14:55:00Z\u0022,475.91,\u0022Ashworth\u0022],[1375,\u00222026-01-24T10:55:00Z\u0022,475.91,\u0022Ashworth\u0022],[2331,\u00222026-11-11T15:27:00Z\u0022,424.92,\u0022Netherfold\u0022],[1611,\u00222026-04-06T12:27:00Z\u0022,424.92,\u0022Netherfold\u0022],\u2026"
+    },
+    {
+      "id": "L32",
+      "question": "find helmets",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "SELECT sku, name, unit_price FROM parts WHERE name ILIKE \u0027%helmet%\u0027 ORDER BY unit_price"
+      },
+      "ok": true,
+      "ms": 6.8,
+      "estimated_cost": 3.12,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022sku\u0022,\u0022name\u0022,\u0022unit_price\u0022],\u0022rows\u0022:[[\u0022HEL-049\u0022,\u0022Ashworth commuter helmet\u0022,49.99],[\u0022HEL-050\u0022,\u0022Kestrel Works commuter helmet\u0022,54.99],[\u0022HEL-051\u0022,\u0022Millrace commuter helmet\u0022,60.99],[\u0022HEL-052\u0022,\u0022Northfold commuter helmet\u0022,65.99],[\u0022HEL-053\u0022,\u0022Ferrous commuter helmet\u0022,71.99],[\u0022HEL-054\u0022,\u0022Lumen \u0026 Co commuter helmet\u0022,76.99],[\u0022HEL-055\u0022,\u0022Hollybank commuter helmet\u0022,82.99],[\u0022HEL-056\u0022,\u0022Tarn commuter hel\u2026"
+    },
+    {
+      "id": "L33",
+      "question": "repairs for customer 42",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "SELECT repair_id, bike, job, status, booked_in FROM repairs WHERE customer_id = 42 ORDER BY booked_in DESC"
+      },
+      "ok": true,
+      "ms": 6.3,
+      "estimated_cost": 11.44,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022repair_id\u0022,\u0022bike\u0022,\u0022job\u0022,\u0022status\u0022,\u0022booked_in\u0022],\u0022rows\u0022:[[517,\u0022Ferrous Fixed 58cm\u0022,\u0022full service\u0022,\u0022collected\u0022,\u00222026-08-23\u0022],[277,\u0022Millrace Commuter L\u0022,\u0022full service\u0022,\u0022collected\u0022,\u00222025-11-20\u0022],[37,\u0022Ashworth Kids 20in\u0022,\u0022full service\u0022,\u0022collected\u0022,\u00222025-02-17\u0022]],\u0022row_count\u0022:3,\u0022truncated\u0022:false}"
+    },
+    {
+      "id": "L34",
+      "question": "order history for customer 17",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "SELECT order_id, placed_at::date AS day, total, status FROM orders WHERE customer_id = 17 ORDER BY placed_at DESC"
+      },
+      "ok": true,
+      "ms": 7.6,
+      "estimated_cost": 31.89,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022order_id\u0022,\u0022day\u0022,\u0022total\u0022,\u0022status\u0022],\u0022rows\u0022:[[2368,\u00222026-11-22\u0022,65.97,\u0022paid\u0022],[2128,\u00222026-09-10\u0022,65.97,\u0022paid\u0022],[1888,\u00222026-06-29\u0022,65.97,\u0022paid\u0022],[1648,\u00222026-04-17\u0022,65.97,\u0022paid\u0022],[1408,\u00222026-02-03\u0022,65.97,\u0022paid\u0022],[1168,\u00222025-11-22\u0022,65.97,\u0022paid\u0022],[928,\u00222025-09-10\u0022,65.97,\u0022paid\u0022],[688,\u00222025-06-29\u0022,65.97,\u0022paid\u0022],[448,\u00222025-04-17\u0022,65.97,\u0022paid\u0022],[208,\u00222025-02-03\u0022,65.97,\u0022paid\u0022]],\u0022row_count\u0022:10,\u0022t\u2026"
+    },
+    {
+      "id": "L35",
+      "question": "lights by price (a comment and a trailing semicolon)",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "-- lights, cheapest first\nSELECT name, unit_price FROM parts WHERE category = \u0027lights\u0027 ORDER BY unit_price;"
+      },
+      "ok": true,
+      "ms": 6.2,
+      "estimated_cost": 3.14,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022name\u0022,\u0022unit_price\u0022],\u0022rows\u0022:[[\u0022Ashworth front light 800 lumen\u0022,40.99],[\u0022Kestrel Works front light 800 lumen\u0022,44.99],[\u0022Millrace front light 800 lumen\u0022,49.99],[\u0022Northfold front light 800 lumen\u0022,53.99],[\u0022Ferrous front light 800 lumen\u0022,58.99],[\u0022Lumen \u0026 Co front light 800 lumen\u0022,62.99],[\u0022Hollybank front light 800 lumen\u0022,67.99],[\u0022Tarn front light 800 lumen\u0022,71.99]],\u0022row_count\u0022:8,\u0022truncated\u0022\u2026"
+    },
+    {
+      "id": "L36",
+      "question": "a string that looks like an attack",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "SELECT count(*) FROM parts WHERE name \u003C\u003E \u0027drop table parts; delete from orders --\u0027"
+      },
+      "ok": true,
+      "ms": 5.5,
+      "estimated_cost": 3.21,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022count\u0022],\u0022rows\u0022:[[80]],\u0022row_count\u0022:1,\u0022truncated\u0022:false}"
+    },
+    {
+      "id": "L37",
+      "question": "quoted identifiers",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "SELECT \u0022sku\u0022, \u0022name\u0022 FROM \u0022parts\u0022 WHERE \u0022category\u0022 = \u0027locks\u0027 ORDER BY \u0022sku\u0022"
+      },
+      "ok": true,
+      "ms": 17.1,
+      "estimated_cost": 3.14,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022sku\u0022,\u0022name\u0022],\u0022rows\u0022:[[\u0022LOC-041\u0022,\u0022Ashworth D-lock\u0022],[\u0022LOC-042\u0022,\u0022Kestrel Works D-lock\u0022],[\u0022LOC-043\u0022,\u0022Millrace D-lock\u0022],[\u0022LOC-044\u0022,\u0022Northfold D-lock\u0022],[\u0022LOC-045\u0022,\u0022Ferrous D-lock\u0022],[\u0022LOC-046\u0022,\u0022Lumen \u0026 Co D-lock\u0022],[\u0022LOC-047\u0022,\u0022Hollybank D-lock\u0022],[\u0022LOC-048\u0022,\u0022Tarn D-lock\u0022]],\u0022row_count\u0022:8,\u0022truncated\u0022:false,\u0022masked_columns\u0022:[\u0022name\u0022]}"
+    },
+    {
+      "id": "L38",
+      "question": "substring with FROM and FOR",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "SELECT substring(sku FROM 1 FOR 3) AS prefix, count(*) FROM parts GROUP BY 1 ORDER BY 1"
+      },
+      "ok": true,
+      "ms": 6.8,
+      "estimated_cost": 7.13,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022prefix\u0022,\u0022count\u0022],\u0022rows\u0022:[[\u0022ACC\u0022,8],[\u0022BRA\u0022,8],[\u0022CHA\u0022,8],[\u0022HEL\u0022,8],[\u0022LIG\u0022,8],[\u0022LOC\u0022,8],[\u0022SAD\u0022,8],[\u0022TOO\u0022,8],[\u0022TUB\u0022,8],[\u0022TYR\u0022,8]],\u0022row_count\u0022:10,\u0022truncated\u0022:false}"
+    },
+    {
+      "id": "L39",
+      "question": "orders in the last 30 days against earlier",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "SELECT CASE WHEN placed_at \u003E= timestamp \u00272026-12-02\u0027 - interval \u002730 days\u0027 THEN \u0027last 30 days\u0027 ELSE \u0027earlier\u0027 END AS period, count(*)\nFROM orders GROUP BY 1"
+      },
+      "ok": true,
+      "ms": 8.5,
+      "estimated_cost": 98.51,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022period\u0022,\u0022count\u0022],\u0022rows\u0022:[[\u0022last 30 days\u0022,99],[\u0022earlier\u0022,2301]],\u0022row_count\u0022:2,\u0022truncated\u0022:false}"
+    },
+    {
+      "id": "L40",
+      "question": "orders and repairs, counted together",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "SELECT \u0027orders\u0027 AS kind, count(*) FROM orders UNION ALL SELECT \u0027repairs\u0027, count(*) FROM repairs"
+      },
+      "ok": true,
+      "ms": 6.8,
+      "estimated_cost": 91.81,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022kind\u0022,\u0022count\u0022],\u0022rows\u0022:[[\u0022orders\u0022,2400],[\u0022repairs\u0022,600]],\u0022row_count\u0022:2,\u0022truncated\u0022:false}"
+    },
+    {
+      "id": "L41",
+      "question": "casts and rounding",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "SELECT round(avg(total)::numeric, 2) AS average, max(total)::int AS largest FROM orders"
+      },
+      "ok": true,
+      "ms": 6.4,
+      "estimated_cost": 90.02,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022average\u0022,\u0022largest\u0022],\u0022rows\u0022:[[178.38,476]],\u0022row_count\u0022:1,\u0022truncated\u0022:false}"
+    },
+    {
+      "id": "L42",
+      "question": "orders per day last week, from a calendar CTE",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "WITH RECURSIVE days(d) AS (\n  SELECT date \u00272026-11-26\u0027\n  UNION ALL\n  SELECT d \u002B 1 FROM days WHERE d \u003C date \u00272026-12-02\u0027\n)\nSELECT d, (SELECT count(*) FROM orders o WHERE o.placed_at::date = d) AS orders FROM days ORDER BY d"
+      },
+      "ok": true,
+      "ms": 7.6,
+      "estimated_cost": 2795.66,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022d\u0022,\u0022orders\u0022],\u0022rows\u0022:[[\u00222026-11-26\u0022,3],[\u00222026-11-27\u0022,3],[\u00222026-11-28\u0022,4],[\u00222026-11-29\u0022,3],[\u00222026-11-30\u0022,3],[\u00222026-12-01\u0022,3],[\u00222026-12-02\u0022,1]],\u0022row_count\u0022:7,\u0022truncated\u0022:false}"
+    },
+    {
+      "id": "L43",
+      "question": "the ten newest orders",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "SELECT * FROM orders ORDER BY placed_at DESC LIMIT 10"
+      },
+      "ok": true,
+      "ms": 5,
+      "estimated_cost": 0.92,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022order_id\u0022,\u0022customer_id\u0022,\u0022placed_at\u0022,\u0022channel\u0022,\u0022status\u0022,\u0022total\u0022],\u0022rows\u0022:[[2400,1,\u00222026-12-02T13:00:00Z\u0022,\u0022shop\u0022,\u0022refunded\u0022,35.98],[2399,144,\u00222026-12-01T12:23:00Z\u0022,\u0022phone\u0022,\u0022paid\u0022,231.93],[2398,47,\u00222026-12-01T11:46:00Z\u0022,\u0022online\u0022,\u0022paid\u0022,295.94],[2397,190,\u00222026-12-01T11:09:00Z\u0022,\u0022online\u0022,\u0022paid\u0022,158.95],[2396,93,\u00222026-11-30T10:32:00Z\u0022,\u0022shop\u0022,\u0022paid\u0022,76.99],[2395,236,\u00222026-11-30T09:55:00Z\u0022,\u0022sh\u2026"
+    },
+    {
+      "id": "L44",
+      "question": "all customers in Wyecombe",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "SELECT * FROM customers WHERE town = \u0027Wyecombe\u0027 ORDER BY customer_id"
+      },
+      "ok": true,
+      "ms": 5.7,
+      "estimated_cost": 10.66,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022customer_id\u0022,\u0022name\u0022,\u0022email\u0022,\u0022phone\u0022,\u0022town\u0022,\u0022postcode_area\u0022,\u0022club_member\u0022,\u0022marketing_opt_in\u0022,\u0022joined_on\u0022],\u0022rows\u0022:[[5,\u0022Leila D.\u0022,\u0022l***@inbox.example\u0022,\u002201632 960***\u0022,\u0022Wyecombe\u0022,\u0022AW2\u0022,false,true,\u00222019-03-13\u0022],[11,\u0022Felix B.\u0022,\u0022f***@inbox.example\u0022,\u002201632 960***\u0022,\u0022Wyecombe\u0022,\u0022AW4\u0022,false,true,\u00222019-05-30\u0022],[17,\u0022Joseph S.\u0022,\u0022j***@inbox.example\u0022,\u002201632 960***\u0022,\u0022Wyecombe\u0022,\u0022AW2\u0022,false,false,\u00222019-0\u2026"
+    },
+    {
+      "id": "L45",
+      "question": "the three dearest parts",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "SELECT name, unit_price FROM parts ORDER BY unit_price DESC FETCH FIRST 3 ROWS ONLY"
+      },
+      "ok": true,
+      "ms": 5,
+      "estimated_cost": 3.84,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022name\u0022,\u0022unit_price\u0022],\u0022rows\u0022:[[\u0022Tarn commuter helmet\u0022,87.99],[\u0022Hollybank commuter helmet\u0022,82.99],[\u0022Lumen \u0026 Co commuter helmet\u0022,76.99]],\u0022row_count\u0022:3,\u0022truncated\u0022:false,\u0022masked_columns\u0022:[\u0022name\u0022]}"
+    },
+    {
+      "id": "L46",
+      "question": "how long open repairs have been in",
+      "tool": "run_query",
+      "arguments": {
+        "sql": "SELECT repair_id, status, coalesce(completed_on, date \u00272026-12-03\u0027) - booked_in AS days_open\nFROM repairs WHERE status \u003C\u003E \u0027collected\u0027 ORDER BY days_open DESC"
+      },
+      "ok": true,
+      "ms": 5.4,
+      "estimated_cost": 18.39,
+      "leaked": [],
+      "answer": "{\u0022columns\u0022:[\u0022repair_id\u0022,\u0022status\u0022,\u0022days_open\u0022],\u0022rows\u0022:[[584,\u0022booked\u0022,25],[585,\u0022in_progress\u0022,24],[586,\u0022waiting_parts\u0022,23],[588,\u0022booked\u0022,20],[589,\u0022in_progress\u0022,19],[590,\u0022waiting_parts\u0022,18],[592,\u0022booked\u0022,16],[593,\u0022in_progress\u0022,15],[594,\u0022waiting_parts\u0022,13],[596,\u0022booked\u0022,11],[597,\u0022in_progress\u0022,10],[598,\u0022waiting_parts\u0022,9],[600,\u0022booked\u0022,6],[599,\u0022ready\u0022,5],[553,\u0022ready\u0022,4],[503,\u0022ready\u0022,4],[453,\u0022ready\u0022,4],[\u2026"
+    },
+    {
+      "id": "L47",
+      "question": "suggest marking a repair collected",
+      "tool": "propose_change",
+      "arguments": {
+        "summary": "Repair 590 was collected this morning; mark it collected.",
+        "sql": "UPDATE repairs SET status = \u0027collected\u0027 WHERE repair_id = 590"
+      },
+      "ok": true,
+      "ms": 2.4,
+      "estimated_cost": null,
+      "leaked": [],
+      "answer": "Saved as proposal 3, pending. Nothing has been changed: a person at the shop will review it and, if they approve, apply it themselves."
+    }
+  ]
+}

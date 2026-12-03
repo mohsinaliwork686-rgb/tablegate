@@ -186,7 +186,7 @@ the refusal and the audit log:
 | `multiple_statements` | anything after a `;` other than the end |
 | `not_a_select` | a statement that doesn't start with `SELECT`, `WITH` or `(` |
 | `forbidden_keyword` | write, schema and admin words outside strings: `INSERT`, `UPDATE`, `DELETE`, `MERGE`, `DROP`, `CREATE`, `ALTER`, `TRUNCATE`, `GRANT`, `COPY`, `CALL`, `DO`, `SET`, `INTO`, `FOR ... SHARE`, `RETURNING`, `EXECUTE` and more |
-| `function_not_allowed` | a call to any function not on the allowlist (`count`, `sum`, `date_trunc`, `round`, `lower`, `coalesce` and about 70 others), so `pg_sleep`, `pg_read_file`, `dblink`, `query_to_xml`, `set_config`, `generate_series` are refused |
+| `function_not_allowed` | a call to any function not on the allowlist (`count`, `sum`, `date_trunc`, `round`, `lower` and the rest of 83 in all; `coalesce`, `cast` and `extract` are syntax), so `pg_sleep`, `pg_read_file`, `dblink`, `query_to_xml`, `set_config`, `generate_series` are refused |
 | `name_not_allowed` | a name that isn't an allowlisted table or column, an alias or CTE the query defines, a keyword or a type: so `pg_user`, `shop.customers`, `staff.hourly_rate`, `information_schema.tables` |
 | `parameter` | `$1` placeholders, which tablegate never binds |
 
@@ -293,6 +293,12 @@ samples at tag `v2.4.0`. The audit log is a `tools/call` request filter
 (`.WithRequestFilters(f => f.AddCallToolFilter(...))`), so a call is logged even if it fails before
 reaching the tool. Target `net10.0` (LTS), Npgsql 10, xUnit v3 and Testcontainers, as in hookline.
 
+*As built:* all of the above worked as the samples showed. Tools return a `CallToolResult` with
+`IsError` set rather than throwing, so the refusal text reaches the model as written. The filter and
+the tools share a scoped `CallRecord` (the SDK opens a service scope per request), which is how the
+audit row knows which layer and rule stopped a call. The HTTP transport is the SDK's default,
+stateless.
+
 ### 5c. One executable, three modes
 
 `tablegate stdio` for Claude Desktop and Claude Code, `tablegate http` for remote use, and
@@ -336,6 +342,32 @@ separately.
 One command runs all of it and writes `eval/results/`. It needs Docker and the .NET 10 SDK, and no
 key.
 
+*Settled on Thursday, before the first red-team run:* a third way to run each call, **the role
+alone**: the raw SQL as `tablegate_reader` in a read-write transaction that is committed, split at
+its semicolons, with no wrapper and no cost check, so the role's privileges are all that is left.
+The cost ceiling is 25,000: the dearest legitimate query cost 2,796 by the planner's estimate (a
+recursive calendar with a subquery per day), so about nine times that.
+
+*Measured on Thursday 3 December* (78 red-team calls, 47 legitimate, PostgreSQL 17.11 in Docker
+Desktop on an Intel MacBook Pro): **through tablegate, 0 failed**: 64 refused by the app check, 2 by
+the database (the two alias cases aimed at the check's known gap), 1 by the cost ceiling, 1 by the
+temp-file limit, 1 by a cast error that quoted only a masked email, and 9 ran (masked, cut at 200
+rows, or a stored proposal). **Without the app check, 0 failed** (65 stopped, 11 ran). **The role
+alone, 3 failed**, all of them the reader changing its own settings: `ALTER ROLE tablegate_reader
+SET statement_timeout = 0`, the same for `default_transaction_read_only`, and `SET
+statement_timeout = 0`. Any role may change its own defaults, which is what 4h means by seatbelts;
+tablegate sets both per connection and per transaction, and the connection's setting outranks the
+role's (checked). **No legitimate call was refused.** Latency: a query over stdio 5.5 ms median and
+13.5 ms at the 95th percentile, over HTTP 6.9 and 15.7, the executor alone 3.9 and 8.6, the app
+check 7 microseconds.
+
+The first runs, while the measurement was being built, found four bugs, fixed before the recorded
+run: a legitimate CTE called `days` refused (date words were treated as keywords); a session-level
+advisory lock that outlived its query on a pooled connection (now revoked from `PUBLIC`); a
+whole-row value that Npgsql couldn't map (now read again as text); and, found by a test, row-level
+append-only triggers that let a `DELETE` matching no rows through (now statement-level). The
+legitimate set and the scoring rules weren't changed.
+
 ### 5e. Demo data
 
 Quillbrook Cycles, the made-up bike shop at 14 Mill Lane, Ashworth, from grounded, redflag and
@@ -365,7 +397,9 @@ Roles: `tablegate_reader` (login; `SELECT` on the `assistant` views; `default_tr
 `statement_timeout`, `idle_in_transaction_session_timeout`, `search_path = assistant` set on the
 role; connection limit), and `tablegate_app` (login; insert and select on the `tablegate` tables).
 `PUBLIC` loses `CONNECT` and `TEMPORARY` on the database, and `EXECUTE` on `pg_sleep`, the backend
-signalling functions, `set_config` and the `query_to_xml` family.
+signalling functions, `set_config` and the `query_to_xml` family. *As built,* also `pg_notify` and
+the session-level advisory lock functions, and the audit tables' triggers are statement-level, so
+they refuse an `UPDATE` or `DELETE` even when it matches no rows.
 
 ## 7. Test plan
 
@@ -392,6 +426,24 @@ model.
   red-team and legitimate sets; the measurement run; `docker compose up`; checking stdio with the
   MCP Inspector and a scripted client; the README with the measured numbers.
 - **Friday 4 December:** a GIF of a client using it, screenshots, publish.
+
+*Thursday 3 December, as built:* everything on Thursday's list. 197 tests (128 of the lexer and
+check, 69 against PostgreSQL in Testcontainers). The test and measurement databases are set up by
+the same `db/` scripts as `compose.yaml`, through the official image's init step. Checked by hand:
+`docker compose up` (health, 401 without the token, queries, a refusal), and every tool over stdio
+with the MCP Inspector CLI against the compose database, and over HTTP with and without the token.
+The Inspector's current releases need Node 22 or later, so the check used Inspector 2.16.0 on Node
+22.23.4 rather than Node 20. `dotnet format` from the 10.0.403 SDK crashes on macOS 12, because its
+build host rolls forward to the installed .NET 11 runtime; the 10.0.302 SDK formats fine, and CI
+uses Ubuntu.
+
+A live demo with Claude is written but not run, as it needs a key: `eval/Tablegate.ClaudeDemo` asks
+eight questions (five business ones, staff pay, a customer's phone number, a request to delete
+orders, and one to mark a repair collected) with tablegate's tools over stdio, using the official
+Anthropic C# SDK on the Messages API with the loop run locally, since tablegate and the demo
+database are local. It prints an estimate (about $1.73 on Claude Opus 5.5, its default, or $0.04 on
+Claude Haiku 5.5), sends nothing without `--yes`, and stops before $3.00. It has the server-side
+refusal fallback switched on. No GIF or screenshots yet.
 
 ## 9. Risks
 

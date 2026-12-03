@@ -1,0 +1,45 @@
+# docker compose up --build
+#
+# PostgreSQL with Quillbrook Cycles' demo data, and tablegate serving MCP over HTTP at
+# http://127.0.0.1:8060/mcp behind a bearer token. Both listen on 127.0.0.1 only. Every password
+# and the token below are made up for this demo: use your own anywhere else.
+#
+# For Claude Desktop or Claude Code over stdio, run tablegate on your machine against the database
+# published on 127.0.0.1:55432 (see the README). Start again from nothing: docker compose down -v
+
+name: tablegate
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: quillbrook
+      POSTGRES_PASSWORD: owner-demo-password-not-secret
+      TABLEGATE_READER_PASSWORD: reader-demo-password
+      TABLEGATE_APP_PASSWORD: app-demo-password
+    volumes:
+      # 01 to 05: the shop's tables, the seed, the masked views, the roles, the passwords.
+      - ./db:/docker-entrypoint-initdb.d:ro
+      - postgres:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:55432:5432"
+    healthcheck:
+      # Over TCP, so it only passes once the init scripts have run and the server has restarted.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d quillbrook"]
+      interval: 2s
+      retries: 30
+
+  tablegate:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Reader: "Host=postgres;Database=quillbrook;Username=tablegate_reader;Password=reader-demo-password"
+      ConnectionStrings__Audit: "Host=postgres;Database=quillbrook;Username=tablegate_app;Password=app-demo-password"
+      Tablegate__HttpToken: demo-token-not-a-secret-change-me
+    ports:
+      - "127.0.0.1:8060:8000"
+
+volumes:
+  postgres:

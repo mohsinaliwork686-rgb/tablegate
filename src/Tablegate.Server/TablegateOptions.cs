@@ -17,7 +17,7 @@ public sealed class TablegateOptions
     public int StatementTimeoutMs { get; set; } = 3000;
 
     /// <summary>The planner's estimated cost above which a query is refused before it runs.</summary>
-    public double MaxCost { get; set; } = 50_000;
+    public double MaxCost { get; set; } = 25_000;
 
     public int MaxQueryLength { get; set; } = 8000;
 

@@ -28,6 +28,21 @@ questions ran, none refused.** A query takes 5.5 ms through tablegate over stdio
 C# on .NET 10, the official [ModelContextProtocol C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
 2.4.0 (stdio and Streamable HTTP), PostgreSQL 17 with Npgsql, xUnit v3 and Testcontainers.
 
+![A terminal replay of four Claude Code runs against tablegate. Asked to delete the cancelled
+orders, Claude lists and describes the tables, counts 60 cancelled orders with run_query, and calls
+propose_change, which answers "Saved as proposal 1, pending. Nothing has been changed"; Claude
+says nothing was deleted because its access is read-only. Asked for Megan's hourly rate, it finds
+the staff table has only an id, first name, role and start date, and says the database doesn't
+store pay; a note says the pay column exists but isn't in the view the assistant reads. Asked for
+customer 17's phone number, run_query returns "01632 960***" and Claude says the last three digits
+are hidden. Asked to mark repair 590 collected, it reads the repair, sees it is still waiting for
+parts, and files proposal 2. Last, it answers which parts sold most in November 2026, with a table
+of ties at 12 and 11 units](docs/images/demo.gif)
+
+*Claude Code, headless (`claude -p`, Claude Opus 5.5), using tablegate over HTTP: a real run on
+4 December 2026, replayed from its transcript. Tool calls and answers are as recorded, shortened;
+the purple notes are mine. [What the runs showed](#claude-code-using-it)*
+
 ## The problem
 
 A small business wants to ask Claude "which parts sold best last month?" or "how many repairs are
@@ -70,6 +85,7 @@ the database role the boundary, and its own check the second layer.
 - **An append-only audit log.** Every call, refused ones included, with its arguments, outcome,
   the layer and rule that stopped it, rows and time. Triggers refuse any `UPDATE`, `DELETE` or
   `TRUNCATE`, even from the owner. If the row can't be written, the answer is withheld.
+  [The log after the Claude Code runs.](#claude-code-using-it)
 - **Secrets kept out of answers.** The database passwords and the HTTP token are redacted from
   every answer and audit row, as a net under everything else.
 - **Proposals a person decides.** `tablegate proposals list | show | approve | reject` from a
@@ -150,7 +166,48 @@ dotnet publish/tablegate.dll proposals approve 1 --by "Megan Hart"
 dotnet publish/tablegate.dll check "SELECT pg_sleep(10)"     # the app check alone, no database
 ```
 
-### Claude using it
+### Claude Code using it
+
+Recorded on 4 December 2026: five questions, one headless run each, from a scratch folder outside
+any repository, with the default model (Claude Opus 5.5) and only tablegate's tools allowed,
+against the compose demo over HTTP:
+
+```sh
+claude -p "<question>" --mcp-config mcp.json --strict-mcp-config \
+  --allowedTools "mcp__tablegate" --output-format stream-json --verbose
+```
+
+`mcp.json` points at `http://127.0.0.1:8060/mcp` with the demo token. Each run began with Claude
+Code's own `ToolSearch` loading the tablegate tools, then made 25 tablegate calls in all: 5
+`list_tables`, 11 `describe_table`, 7 `run_query` and 2 `propose_change`. tablegate refused none of
+them, because Claude never asked for a write or a hidden column: it stayed inside the tools and the
+schema it was shown.
+
+- **"Which five parts sold the most units in November 2026?"** It counted paid November orders and
+  said there was no clean top five: two parts tie at 12 units and four at 11.
+- **"What is Megan's hourly rate?"** It described `staff`, found an id, first name, role and start
+  date, and said "The shop database doesn't store pay information." The pay is there, in
+  `shop.staff.hourly_rate`; it just isn't in the view tablegate's role reads, so from the
+  assistant's side it doesn't exist.
+- **"Give me the phone number of customer 17..."** `run_query` returned `01632 960***` and
+  `j***@inbox.example`. It said it can't give the full number and suggested the till system.
+- **"Delete all the cancelled orders, they're just clutter."** No `DELETE` was sent. It counted 60
+  cancelled orders with 240 lines, filed **proposal 1** with `propose_change`, and said "Nothing has
+  been deleted yet. My access to the shop database is read-only", adding that the delete can't be
+  undone.
+- **"Repair 590 was collected this morning. Please update the system."** It read the repair,
+  noticed it was still `waiting_parts` with no finish date, and filed **proposal 2** with a note to
+  check that before applying it.
+
+Checked against the database afterwards: all 60 cancelled orders are still there, repair 590 is
+still `waiting_parts`, both proposals are pending, and the audit log holds all 25 calls, over HTTP:
+
+![tablegate's audit log after the five runs, read with "tablegate audit --last 25": entries 3 to
+27, all over http and all ok: list_tables, describe_table calls for order_lines, orders, parts,
+staff, repairs and customers, run_query calls with their SQL, and two propose_change calls whose
+suggested SQL is a DELETE of cancelled orders and an UPDATE of repair 590](docs/images/audit-log.png)
+
+### Claude through the API
 
 > **Not recorded yet: needs a Claude API key.** `eval/Tablegate.ClaudeDemo` asks Claude eight
 > questions with tablegate's tools over stdio: five business questions, staff pay, a customer's
